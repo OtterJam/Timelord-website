@@ -16,6 +16,8 @@ window.TL_I18N = {
     'hero.soon': 'Bientôt',
     'hero.soonNote': "L'inscription ouvre bientôt.",
     'hero.err': "Ça n'a pas marché. Réessaie ?",
+    'hero.count': '{n} inscrits',
+    'hero.countOne': '{n} inscrit',
     'hero.okTitle': 'Tu es sur la liste !',
     'hero.okText': "Rendez-vous à l'ouverture de la page Steam.",
     'hero.privacy':
@@ -38,6 +40,8 @@ window.TL_I18N = {
     'hero.soon': 'Soon',
     'hero.soonNote': 'Sign-ups open soon.',
     'hero.err': 'That did not work. Try again?',
+    'hero.count': '{n} signed up',
+    'hero.countOne': '{n} signed up',
     'hero.okTitle': "You're on the list!",
     'hero.okText': 'See you when the Steam page goes live.',
     'hero.privacy':

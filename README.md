@@ -209,6 +209,22 @@ service cloud.firestore {
                     && request.resource.data.createdAt is timestamp;
     }
 
+    // Le nombre d'inscrits, affiché sur la page : le seul document lisible
+    // par tous. Il ne contient qu'un nombre et l'identifiant de la dernière
+    // inscription, aucune adresse.
+    match /stats/signups {
+      allow get: if true;
+
+      // +1, et seulement si la même écriture crée l'inscription qu'il cite :
+      // impossible de gonfler le compteur sans ajouter une adresse.
+      allow update: if request.resource.data.keys().hasOnly(['count', 'last'])
+                    && request.resource.data.count == resource.data.count + 1
+                    && request.resource.data.last is string
+                    && request.resource.data.last.matches('^[A-Za-z0-9]{20}$')
+                    && !exists(/databases/$(database)/documents/signups/$(request.resource.data.last))
+                    && existsAfter(/databases/$(database)/documents/signups/$(request.resource.data.last));
+    }
+
     // Tout le reste de la base : fermé, en lecture comme en écriture.
     match /{document=**} {
       allow read, write: if false;
@@ -220,6 +236,26 @@ service cloud.firestore {
 Chaque document contient `email`, `lang` (fr ou en), `source` (le domaine) et
 `createdAt`. Le jour de l'ouverture de la page Steam, la liste s'exporte depuis
 la console Firebase ou avec `gcloud firestore export`.
+
+4. Onglet **Données** : créer la collection `stats`, avec un document
+   d'identifiant `signups` et un champ `count` (type *number*), égal au
+   nombre d'inscriptions déjà dans `signups` (la console l'affiche en tête de
+   la collection). Sans ce document, le site n'affiche pas de compteur et
+   enregistre les adresses comme avant.
+
+### Le compteur
+
+La liste est illisible de l'extérieur, y compris pour la page : on ne peut
+pas la compter. Le nombre vit donc dans un document à part, `stats/signups`,
+le seul que les règles laissent lire. Chaque inscription part dans un
+**commit** Firestore unique : l'adresse et le `+1` sont écrits ensemble ou
+pas du tout, et les règles refusent un `+1` qui ne cite pas (`last`) une
+inscription créée dans ce même commit.
+
+Si le commit est refusé (règles pas encore à jour, document absent), le site
+retombe sur l'ancienne écriture, adresse seule : une inscription ne se perd
+jamais à cause du compteur. Il suffit alors de recaler `count` à la main.
+Comme la liste, le compteur compte les doublons.
 
 ### Ce qu'il faut savoir
 

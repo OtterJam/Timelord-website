@@ -10,6 +10,19 @@
   var $ = function (s) { return document.querySelector(s); };
   var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
+  /* ---------- Nombre d'inscrits ---------- */
+
+  // Lu dans Firestore plus bas ; tant qu'il n'est pas arrivé, rien ne s'affiche.
+  var signupCount = 0;
+
+  function renderCount() {
+    var el = document.getElementById('signup-count');
+    if (!el || !signupCount) return;
+    var n = signupCount.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US');
+    el.textContent = t(signupCount === 1 ? 'hero.countOne' : 'hero.count').replace('{n}', n);
+    el.hidden = false;
+  }
+
   /* ---------- Langue ---------- */
 
   var LANGS = ['fr', 'en'];
@@ -50,6 +63,8 @@
     $$('.lang button').forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
     });
+
+    renderCount();
   }
 
   $$('.lang button').forEach(function (b) {
@@ -241,13 +256,34 @@
     msg.setAttribute('data-i18n', 'hero.soonNote');
     form.addEventListener('submit', function (e) { e.preventDefault(); });
   } else {
-    // Firestore, API REST : une requête, aucun SDK à charger.
-    // Les règles de sécurité n'autorisent que la création dans cette
-    // collection, jamais la lecture (voir le README).
-    var endpoint =
-      'https://firestore.googleapis.com/v1/projects/' + fb.projectId +
-      '/databases/(default)/documents/' + (fb.collection || 'signups') +
-      '?key=' + encodeURIComponent(fb.apiKey);
+    // Firestore, API REST : aucun SDK à charger. Les règles de sécurité
+    // n'autorisent que la création dans la collection, jamais la lecture
+    // (voir le README) : le nombre d'inscrits vit donc dans un document à
+    // part, `stats/signups`, seul lisible par tous.
+    var docs = 'projects/' + fb.projectId + '/databases/(default)/documents';
+    var api = 'https://firestore.googleapis.com/v1/' + docs;
+    var key = '?key=' + encodeURIComponent(fb.apiKey);
+    var collection = fb.collection || 'signups';
+    var statsDoc = docs + '/stats/signups';
+
+    fetch(api + '/stats/signups' + key)
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        var n = d && d.fields && d.fields.count && parseInt(d.fields.count.integerValue, 10);
+        if (n > 0) { signupCount = n; renderCount(); }
+      })
+      .catch(function () { /* pas de compteur : la pastille reste cachée */ });
+
+    // Un identifiant de document à la Firestore, tiré au hasard ici : il faut
+    // le connaître avant l'envoi, pour que le compteur puisse le citer.
+    function newId() {
+      var abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+      var bytes = new Uint8Array(20);
+      crypto.getRandomValues(bytes);
+      var id = '';
+      for (var i = 0; i < 20; i++) id += abc[bytes[i] % abc.length];
+      return id;
+    }
 
     var busy = false;
 
@@ -271,18 +307,54 @@
       input.disabled = true;
       setMsg('');
 
-      fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fields: {
-            email: { stringValue: email },
-            lang: { stringValue: lang },
-            source: { stringValue: location.hostname || 'local' },
-            createdAt: { timestampValue: new Date().toISOString() },
-          },
-        }),
-      })
+      var fields = {
+        email: { stringValue: email },
+        lang: { stringValue: lang },
+        source: { stringValue: location.hostname || 'local' },
+        createdAt: { timestampValue: new Date().toISOString() },
+      };
+      var id = newId();
+
+      // L'adresse et le +1 du compteur partent dans un seul commit : Firestore
+      // écrit les deux ou aucun, et les règles refusent un +1 qui ne cite pas
+      // une inscription créée dans la même écriture.
+      function commit() {
+        return fetch(api + ':commit' + key, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            writes: [
+              { update: { name: docs + '/' + collection + '/' + id, fields: fields }, currentDocument: { exists: false } },
+              {
+                update: { name: statsDoc, fields: { last: { stringValue: id } } },
+                updateMask: { fieldPaths: ['last'] },
+                updateTransforms: [{ fieldPath: 'count', increment: { integerValue: '1' } }],
+                currentDocument: { exists: true },
+              },
+            ],
+          }),
+        });
+      }
+
+      // Repli : le compteur refusé (règles pas encore à jour, document
+      // `stats/signups` absent), l'adresse passe quand même, seule. Le commit
+      // étant tout ou rien, rien n'a été écrit au premier essai.
+      function createOnly() {
+        return fetch(api + '/' + collection + key, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fields: fields }),
+        });
+      }
+
+      commit()
+        .then(function (r) {
+          if (r.ok) {
+            if (signupCount) { signupCount++; renderCount(); }
+            return r;
+          }
+          return createOnly();
+        })
         .then(function (r) {
           if (!r.ok) throw new Error(r.status);
           submit.classList.remove('is-loading');

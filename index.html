@@ -101,7 +101,12 @@
 
         <h2 class="title" data-i18n="hero.title">Trois jours, puis le temps recommence</h2>
 
-        <p class="signup__note" data-i18n="hero.note">Sois prévenu quand la page Steam ouvre.</p>
+        <!-- Le compteur reste caché tant que le nombre n'est pas arrivé : pas
+             de « 0 inscrit » qui clignote, ni de case vide si la base ne répond pas. -->
+        <p class="signup__note">
+          <span data-i18n="hero.note">Sois prévenu quand la page Steam ouvre.</span>
+          <span class="signup__count" id="signup-count" hidden></span>
+        </p>
 
         <!-- Le formulaire et sa confirmation occupent la même case : l'un
              s'efface, l'autre apparaît, sans que rien ne bouge autour. -->

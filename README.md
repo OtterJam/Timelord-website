@@ -37,7 +37,7 @@ voile et s'éteignent ensemble.
 
 Sur un **écran d'ordinateur**, le lettrage vient se poser en plein sur le
 héros : les trois derniers plans (héros, colline, lumière) remontent alors à
-`-2`, devant le logo. Le décor renonce à sa couche (`z-index: auto`) et chaque
+`-2`, devant le logo. Le décor renonce à sa couche (`position: absolute` et `z-index: auto` : un élément `fixed` en forme toujours une, et passait tout entier devant le logo) et chaque
 plan prend son rang parmi ceux de la page — plutôt que de couper le HTML en
 deux boîtes, ce qui marcherait ici mais ferait prendre deux fois à chacune le
 masque du bandeau portrait : le héros, à demi effacé, laisserait voir le ciel

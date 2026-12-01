@@ -182,7 +182,7 @@ a { text-decoration: none; }
    qui coiffe le tout.
 
    Le décor reste un seul bloc dans le HTML ; c'est lui qui renonce à sa
-   couche (`z-index: auto`), et chaque plan prend alors son rang parmi ceux
+   couche (`position: absolute` et `z-index: auto`), et chaque plan prend alors son rang parmi ceux
    de la page. Le découper en deux boîtes marcherait aussi bien ici, mais le
    bandeau du mode portrait s'estompe avec un masque, et deux boîtes se le
    prendraient chacune : le héros, à demi effacé, laisserait voir le ciel au
@@ -200,7 +200,11 @@ a { text-decoration: none; }
 .l-glow { --art: url('../img/parallax_faucheuse/8_lumiere.webp'); }
 
 @media (min-width: 761px) and (min-aspect-ratio: 9 / 10) {
-  .scene { z-index: auto; }
+  /* `absolute`, pas `fixed` : un élément fixe forme toujours sa propre
+     couche, `z-index: auto` ou pas. Le décor entier passait alors devant le
+     logo, qui disparaissait derrière l'illustration. La page ne défile pas
+     sur ordinateur, donc les deux reviennent au même à l'œil. */
+  .scene { position: absolute; z-index: auto; }
   .layer { z-index: -5; }
   .l-hero, .l-hill, .l-glow { z-index: -2; }
 

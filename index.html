@@ -38,26 +38,36 @@
          calques, chacun avec sa profondeur (--d) pour la parallaxe, du ciel le
          plus lointain à la lumière. La lumière (halo d'horizon et éclairs) est
          le dernier calque du fichier d'origine : elle se pose sur tout le
-         décor, d'où sa place en fin de pile. -->
+         fond, d'où sa place en fin de bloc. -->
     <div class="scene" id="scene" aria-hidden="true">
-      <div class="layer l-sky" style="--d: 3">
-        <img src="assets/img/parallax_faucheuse/1_ciel.webp" alt="" width="2000" height="1397" fetchpriority="high" />
-      </div>
+      <!-- Le fond : tout ce qui passe derrière le logo. Le héros et la colline,
+           eux, passent devant (voir « Le logo dans le décor » dans le CSS). -->
+      <div class="scene-back">
+        <div class="layer l-sky" style="--d: 3">
+          <img src="assets/img/parallax_faucheuse/1_ciel.webp" alt="" width="2000" height="1397" fetchpriority="high" />
+        </div>
 
-      <div class="layer l-clouds" style="--d: 7">
-        <img src="assets/img/parallax_faucheuse/2_nuages.webp" alt="" width="2000" height="1397" fetchpriority="high" />
-      </div>
+        <div class="layer l-clouds" style="--d: 7">
+          <img src="assets/img/parallax_faucheuse/2_nuages.webp" alt="" width="2000" height="1397" fetchpriority="high" />
+        </div>
 
-      <div class="layer l-mounts" style="--d: 12">
-        <img src="assets/img/parallax_faucheuse/3_montagnes.webp" alt="" width="2000" height="1397" decoding="async" />
-      </div>
+        <div class="layer l-mounts" style="--d: 12">
+          <img src="assets/img/parallax_faucheuse/3_montagnes.webp" alt="" width="2000" height="1397" decoding="async" />
+        </div>
 
-      <div class="layer l-fields" style="--d: 18">
-        <img src="assets/img/parallax_faucheuse/4_collines.webp" alt="" width="2000" height="1397" decoding="async" />
-      </div>
+        <div class="layer l-fields" style="--d: 18">
+          <img src="assets/img/parallax_faucheuse/4_collines.webp" alt="" width="2000" height="1397" decoding="async" />
+        </div>
 
-      <div class="layer l-reaper" style="--d: 23">
-        <img src="assets/img/parallax_faucheuse/5_faucheuse.webp" alt="" width="2000" height="1397" decoding="async" />
+        <div class="layer l-reaper" style="--d: 23">
+          <img src="assets/img/parallax_faucheuse/5_faucheuse.webp" alt="" width="2000" height="1397" decoding="async" />
+        </div>
+
+        <!-- Le halo et les éclairs flottent entre le décor et nous : une
+             profondeur courte, pour qu'ils glissent peu. -->
+        <div class="layer l-glow" style="--d: 9">
+          <img src="assets/img/parallax_faucheuse/8_lumiere.webp" alt="" width="2000" height="1397" decoding="async" />
+        </div>
       </div>
 
       <!-- Le héros passe derrière le monticule : la crête lui mange les pieds,
@@ -65,16 +75,14 @@
            monticule, sinon il glisse du sommet quand la souris bouge. -->
       <div class="layer l-hero" style="--d: 30">
         <img src="assets/img/parallax_faucheuse/6_heros.webp" alt="" width="2000" height="1397" decoding="async" />
+        <!-- La lumière passe sous le logo ; le héros et la colline, qui
+             restent devant, en gardent une copie à leur silhouette. -->
+        <div class="glow-on"><img src="assets/img/parallax_faucheuse/8_lumiere.webp" alt="" width="2000" height="1397" decoding="async" /></div>
       </div>
 
       <div class="layer l-hill" style="--d: 30">
         <img src="assets/img/parallax_faucheuse/7_colline.webp" alt="" width="2000" height="1397" decoding="async" />
-      </div>
-
-      <!-- Le halo et les éclairs flottent entre le décor et nous : une
-           profondeur courte, pour qu'ils glissent peu. -->
-      <div class="layer l-glow" style="--d: 9">
-        <img src="assets/img/parallax_faucheuse/8_lumiere.webp" alt="" width="2000" height="1397" decoding="async" />
+        <div class="glow-on"><img src="assets/img/parallax_faucheuse/8_lumiere.webp" alt="" width="2000" height="1397" decoding="async" /></div>
       </div>
     </div>
 
@@ -101,16 +109,17 @@
 
         <h2 class="title" data-i18n="hero.title">Trois jours, puis le temps recommence</h2>
 
-        <!-- Le compteur reste caché tant que le nombre n'est pas arrivé : pas
-             de « 0 inscrit » qui clignote, ni de case vide si la base ne répond pas. -->
-        <p class="signup__note">
-          <span data-i18n="hero.note">Sois prévenu quand la page Steam ouvre.</span>
-          <span class="signup__count" id="signup-count" hidden></span>
-        </p>
+        <p class="signup__note" data-i18n="hero.note">Sois prévenu quand la page Steam ouvre.</p>
 
         <!-- Le formulaire et sa confirmation occupent la même case : l'un
              s'efface, l'autre apparaît, sans que rien ne bouge autour. -->
         <div class="signup-box" id="signup-box">
+          <!-- Le nombre d'inscrits, dans une bulle que « dit » le bouton. Elle
+               est dans la case et pas dans le formulaire : quand celui-ci
+               s'efface, elle reste, avec le +1 de la personne qui vient de
+               s'inscrire. Cachée tant que le nombre n'est pas arrivé. -->
+          <span class="signup-count" id="signup-count" hidden></span>
+
           <form class="signup" id="signup" novalidate>
             <input
               type="email"

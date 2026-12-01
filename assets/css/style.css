@@ -91,16 +91,26 @@ a { text-decoration: none; }
    Le décor — l'illustration de la Faucheuse, en huit calques
    ================================================================== */
 
-/* La pile, du fond vers l'avant : décor (-5) → voile (-4) → logo (-3) →
-   le reste de la page. Sur un écran d'ordinateur, les trois derniers plans
-   remontent à -2, devant le logo : voir « Le logo dans le décor », après le
-   voile. */
+/* La pile, du fond vers l'avant : fond du décor (-5) → voile (-4) → logo
+   (-3) → héros et colline (-2) → le reste de la page. Voir « Le logo dans le
+   décor », après le voile.
+
+   Le décor ne forme pas de couche à lui (`z-index: auto`), pour que chacun
+   de ses deux blocs prenne son rang parmi ceux de la page. D'où `absolute`
+   et pas `fixed` : un élément fixe forme toujours sa propre couche, et le
+   décor entier passait alors devant le logo. La page ne défile pas, donc les
+   deux reviennent au même à l'œil. */
 .scene {
-  position: fixed;
+  position: absolute;
   inset: 0;
-  z-index: -5;
   overflow: hidden;
   pointer-events: none;
+}
+
+.scene-back {
+  position: absolute;
+  inset: 0;
+  z-index: -5;
 }
 
 /* Chaque plan couvre l'écran avec un peu de rab tout autour : la parallaxe le
@@ -153,7 +163,7 @@ a { text-decoration: none; }
    l'y enracine. Le mouvement est sur l'image, jamais sur le calque : celui-ci
    garde son décalage de parallaxe. */
 .l-reaper img { animation: breathe 9s ease-in-out infinite; }
-.l-hero img { animation: breathe-small 5s ease-in-out infinite; }
+.l-hero > img { animation: breathe-small 5s ease-in-out infinite; }
 
 @keyframes breathe {
   0%, 100% { translate: 0 -7px; }
@@ -175,60 +185,67 @@ a { text-decoration: none; }
   background: var(--veil);
 }
 
-/* --- Le logo dans le décor, sur écran d'ordinateur -----------------
-   Le lettrage vient se poser en plein sur le héros. On fait donc passer
-   devant lui les trois derniers plans : le héros, la colline qui lui mange
-   les pieds (sans elle, il flotterait au-dessus de la crête), et la lumière
-   qui coiffe le tout.
+/* --- Le logo dans le décor -------------------------------------------
+   Le lettrage vient se poser sur le héros. On fait donc passer devant lui
+   deux plans : le héros, et la colline qui lui mange les pieds (sans elle, il
+   flotterait au-dessus de la crête). Tout le reste, dans `.scene-back`, passe
+   derrière.
 
-   Le décor reste un seul bloc dans le HTML ; c'est lui qui renonce à sa
-   couche (`position: absolute` et `z-index: auto`), et chaque plan prend alors son rang parmi ceux
-   de la page. Le découper en deux boîtes marcherait aussi bien ici, mais le
-   bandeau du mode portrait s'estompe avec un masque, et deux boîtes se le
-   prendraient chacune : le héros, à demi effacé, laisserait voir le ciel au
-   travers.
+   La lumière aussi reste derrière le logo : ses éclairs ne doivent pas barrer
+   le lettrage. Mais elle coiffe tout le décor, héros et colline compris —
+   sans elle, ils perdent leur contre-jour et se découpent, ternes, sur un
+   fond éclairé. Chacun des deux porte donc une copie de la lumière
+   (`.glow-on`), découpée à sa silhouette. La copie suit la parallaxe de la
+   lumière (9), pas celle du plan (30) : elle rattrape la différence par son
+   propre décalage, et ne glisse pas sur la lumière du fond quand la souris
+   bouge.
 
-   Le voile, lui, doit rester derrière le logo, sinon il l'éteint. Ces trois
-   plans portent donc leur propre part d'ombre, découpée dans leur silhouette
-   par un masque : la même image que le calque, posée de la même façon.
-   Étaler une ombre sur une pile ou sur chacun de ses plans revient au même
-   partout où le plan est opaque — c'est-à-dire sur le héros et sur la
-   colline. Seule la lumière, translucide, s'en tire d'un cheveu plus claire
-   (une poignée de points sur 255, au profit du halo d'horizon). */
+   Le voile, lui, doit rester derrière le logo, sinon il l'éteint. Les deux
+   plans portent donc leur propre part d'ombre, découpée de même dans leur
+   silhouette. Étaler une ombre sur une pile ou sur chacun de ses plans
+   revient au même partout où le plan est opaque — c'est-à-dire sur le héros
+   et sur la colline.
+
+   Ombre et lumière sont découpées par un masque : la même image que le plan,
+   posée de la même façon (`--art`, `--op`). */
 .l-hero { --art: url('../img/parallax_faucheuse/6_heros.webp'); }
 .l-hill { --art: url('../img/parallax_faucheuse/7_colline.webp'); }
-.l-glow { --art: url('../img/parallax_faucheuse/8_lumiere.webp'); }
 
-@media (min-width: 761px) and (min-aspect-ratio: 9 / 10) {
-  /* `absolute`, pas `fixed` : un élément fixe forme toujours sa propre
-     couche, `z-index: auto` ou pas. Le décor entier passait alors devant le
-     logo, qui disparaissait derrière l'illustration. La page ne défile pas
-     sur ordinateur, donc les deux reviennent au même à l'œil. */
-  .scene { position: absolute; z-index: auto; }
-  .layer { z-index: -5; }
-  .l-hero, .l-hill, .l-glow { z-index: -2; }
+.l-hero, .l-hill { z-index: -2; }
 
-  .l-hero::after,
-  .l-hill::after,
-  .l-glow::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: var(--veil);
-    -webkit-mask-image: var(--art);
-    mask-image: var(--art);
-    -webkit-mask-size: cover;
-    mask-size: cover;
-    -webkit-mask-position: center var(--op);
-    mask-position: center var(--op);
-    -webkit-mask-repeat: no-repeat;
-    mask-repeat: no-repeat;
-  }
-
-  /* Le héros respire ; son ombre doit respirer avec lui, sinon elle déborde
-     de sa silhouette d'un pixel et demi, et il se dessine un liseré. */
-  .l-hero::after { animation: breathe-small 5s ease-in-out infinite; }
+.l-hero::after,
+.l-hill::after,
+.glow-on {
+  content: '';
+  position: absolute;
+  inset: 0;
+  -webkit-mask-image: var(--art);
+  mask-image: var(--art);
+  -webkit-mask-size: cover;
+  mask-size: cover;
+  -webkit-mask-position: center var(--op);
+  mask-position: center var(--op);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
 }
+
+.l-hero::after,
+.l-hill::after { background: var(--veil); }
+
+/* Le plan est décalé de -px × 30 ; la copie se recale de +px × (30 − 9)
+   pour finir à -px × 9, comme la lumière du fond. Même transition que les
+   plans, sinon elle prendrait de l'avance sur eux. */
+.glow-on img {
+  translate: calc(var(--px, 0) * (var(--d, 0) - 9) * 1px) calc(var(--py, 0) * (var(--d, 0) - 9) * 0.55px);
+  transition: translate 0.45s var(--ease);
+  animation: storm 13s linear infinite;
+}
+
+/* Le héros respire ; son ombre et sa lumière doivent respirer avec lui,
+   sinon elles débordent de sa silhouette d'un pixel et demi, et il se
+   dessine un liseré. */
+.l-hero::after,
+.l-hero .glow-on { animation: breathe-small 5s ease-in-out infinite; }
 
 /* ==================================================================
    La grille de l'écran
@@ -327,21 +344,68 @@ a { text-decoration: none; }
   text-shadow: var(--shadow-text);
 }
 
-/* Le nombre d'inscrits, en pastille d'or au bout de la phrase : il ne prend
-   pas de ligne à lui, l'écran n'a pas de hauteur à revendre. */
-.signup__count {
-  display: inline-block;
-  margin-left: 0.4rem;
-  padding: 0.05rem 0.55rem;
-  border: 1px solid rgba(240, 180, 84, 0.55);
-  border-radius: 999px;
-  background: rgba(13, 7, 18, 0.7);
-  color: var(--gold);
-  font-family: var(--font-display);
-  font-weight: 700;
-  text-shadow: none;
+/* Le nombre d'inscrits, dans une bulle de dialogue que « dit » le bouton :
+   posée au-dessus de lui, la queue pointée sur son milieu. Contour d'encre
+   et ombre violette comme la coche de confirmation, posés par `drop-shadow`
+   pour qu'ils épousent aussi la queue. Le texte est en Inter, pas en
+   Pixelify : à cette taille, la police pixel ne se lit plus.
+
+   Elle flotte (`absolute`), c'est la marge de la case qui lui fait sa
+   place. `main.js` la centre sur le bouton (`left`) et dit à la queue où
+   tomber (`--tail`). */
+.signup-box { position: relative; }
+
+.signup-count {
+  position: absolute;
+  z-index: 1;
+  left: 100%;
+  bottom: calc(100% + 11px);
+  padding: 0.2rem 0.65rem 0.22rem;
+  border-radius: 8px;
+  background: #fff4d6;
+  color: var(--ink-700);
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.25;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  transform-origin: var(--tail, 50%) 140%;
+  filter:
+    drop-shadow(2px 0 0 var(--ink-950)) drop-shadow(-2px 0 0 var(--ink-950))
+    drop-shadow(0 2px 0 var(--ink-950)) drop-shadow(0 -2px 0 var(--ink-950))
+    drop-shadow(0 3px 0 #6d45c8);
+  animation: bubble-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.signup-count strong { font-weight: 700; color: var(--ink-950); }
+
+/* La queue, en marches de pixel, symétrique, centrée sur `--tail`. */
+.signup-count::after {
+  content: '';
+  position: absolute;
+  top: calc(100% - 1px);
+  left: var(--tail, 50%);
+  width: 12px;
+  height: 7px;
+  margin-left: -6px;
+  background: inherit;
+  clip-path: polygon(0 0, 100% 0, 100% 2px, 75% 2px, 75% 4px, 62.5% 4px, 62.5% 7px, 37.5% 7px, 37.5% 4px, 25% 4px, 25% 2px, 0 2px);
+}
+
+/* Une inscription de plus : la bulle sautille. */
+.signup-count.is-bump { animation: bubble-bump 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+@keyframes bubble-in {
+  from { opacity: 0; scale: 0.4; }
+  to { opacity: 1; scale: 1; }
+}
+
+@keyframes bubble-bump {
+  0% { scale: 1; }
+  35% { scale: 1.28; rotate: -4deg; }
+  100% { scale: 1; rotate: 0deg; }
 }
 
 .signup {
@@ -528,7 +592,8 @@ a { text-decoration: none; }
 /* Le sort répond : l'orage claque et la Faucheuse s'embrase. Les animations
    de fond sont reprises telles quelles, sinon la respiration s'arrête net. */
 .is-cast .l-sky img,
-.is-cast .l-glow img { animation: storm 13s linear infinite, cast-sky 1.8s var(--ease); }
+.is-cast .l-glow img,
+.is-cast .glow-on img { animation: storm 13s linear infinite, cast-sky 1.8s var(--ease); }
 .is-cast .l-reaper img { animation: breathe 9s ease-in-out infinite, cast-reaper 1.8s var(--ease); }
 
 @keyframes cast-sky {
@@ -687,7 +752,7 @@ a { text-decoration: none; }
 @media (max-width: 760px) {
   .screen { padding: 0.85rem 1rem 1.15rem; }
 
-  .center { gap: 0.45rem; }
+  .center { gap: 0.3rem; }
 
   /* 92 vw, mais jamais plus de 18 vh de haut (le logo fait 5,08 de large
      pour 1 de haut). */
@@ -695,27 +760,32 @@ a { text-decoration: none; }
 
   .title { font-size: clamp(0.92rem, 3.9vw, 1.18rem); }
 
-  .signup__note { margin-top: 0.7rem; font-size: 0.78rem; }
+  .signup__note { margin-top: 0.3rem; font-size: 0.78rem; }
   .signup { width: 100%; gap: 0.4rem; }
-  .signup input { padding: 0.8rem 0.9rem; font-size: 1rem; }
+  .signup input { padding: 0.7rem 0.9rem; font-size: 1rem; }
   .signup__msg { font-size: 0.74rem; }
-  .signup__privacy { font-size: 0.68rem; }
-  .signup-box { width: 100%; }
+  .signup__privacy { margin-top: -0.2rem; font-size: 0.66rem; line-height: 1.35; }
+  /* La phrase au-dessus prend toute la largeur : la bulle n'a plus de place
+     à côté d'elle, on lui en fait une dessus — au plus juste : elle descend
+     mordre le haut du bouton plutôt que de flotter au-dessus. */
+  .signup-box { width: 100%; margin-top: 1.45rem; }
+  .signup-count { bottom: calc(100% + 4px); }
   .signup-done { gap: 0.7rem; padding: 0.45rem 0.9rem; }
   .signup-done__badge svg { width: 24px; height: 20px; }
   .signup-done__text strong { font-size: 1.02rem; }
   .signup-done__text span { font-size: 0.74rem; }
 
-  .btn { padding: 0.8rem 1.15rem; font-size: 1rem; }
+  .btn { padding: 0.7rem 1.15rem; font-size: 1rem; }
 
-  .steam { margin-top: 0.5rem; padding: 0.7rem 1.2rem; gap: 0.6rem; }
+  .steam { margin-top: 0.15rem; padding: 0.55rem 1.1rem; gap: 0.6rem; }
   .steam svg { width: 1.5rem; height: 1.5rem; }
   .steam strong { font-size: 1rem; }
   .steam em { font-size: 0.64rem; }
 
-  .bottom { gap: 0.45rem; }
-  .bottom p { font-size: 0.66rem; letter-spacing: 0.16em; }
-  .socials a { padding: 0.52rem 0.9rem; font-size: 0.82rem; }
+  .bottom { gap: 0.35rem; }
+  .bottom p { font-size: 0.64rem; letter-spacing: 0.16em; }
+  .socials { gap: 0.45rem; }
+  .socials a { padding: 0.42rem 0.8rem; font-size: 0.8rem; }
   .socials svg { width: 1.05rem; height: 1.05rem; }
 
   .lang button { padding: 0.24rem 0.52rem; font-size: 0.68rem; }
@@ -726,9 +796,9 @@ a { text-decoration: none; }
   .center { gap: 0.35rem; }
   .logo { width: min(100%, 84vh); margin-bottom: clamp(0.4rem, 3vh, 1.2rem); }
   .title { font-size: clamp(0.84rem, 3.6vw, 1rem); }
-  .signup__note { margin-top: 0.5rem; font-size: 0.74rem; }
-  .signup input, .btn { padding-block: 0.7rem; }
-  .steam { margin-top: 0.35rem; padding: 0.6rem 1rem; }
+  .signup__note { margin-top: 0.2rem; font-size: 0.74rem; }
+  .signup input, .btn { padding-block: 0.62rem; }
+  .steam { margin-top: 0.1rem; padding: 0.5rem 1rem; }
   .steam strong { font-size: 0.92rem; }
 }
 
@@ -765,12 +835,50 @@ a { text-decoration: none; }
      occupe toujours la même tranche : 48 % à 76 %. Une estompe partie de
      58 % le prenait à mi-corps et l'effaçait à moitié — à 65 % d'opacité aux
      pieds, l'épée disparaissait dans le décor. Elle part donc de 78 %, et
-     n'a plus que la colline à éteindre. */
+     n'a plus que la colline à éteindre.
+
+     Le fondu est posé sur le fond et sur chacun des deux plans de devant,
+     pas sur le décor entier : un masque sur le décor en ferait une seule
+     couche, et le héros ne pourrait plus passer devant le logo. Les plans
+     débordent du bandeau de 2,5 % en haut et en bas (105 % de sa hauteur) :
+     leurs paliers sont recalés pour tomber au même endroit de l'écran —
+     78 % → (78 + 2,5) / 105 = 76,7 %, et ainsi de suite. */
   .scene {
     bottom: auto;
     height: 64svh;
+  }
+
+  .scene-back {
     -webkit-mask-image: linear-gradient(180deg, #000 78%, rgba(0, 0, 0, 0.5) 90%, transparent 100%);
     mask-image: linear-gradient(180deg, #000 78%, rgba(0, 0, 0, 0.5) 90%, transparent 100%);
+  }
+
+  .l-hill {
+    -webkit-mask-image: linear-gradient(180deg, #000 76.7%, rgba(0, 0, 0, 0.5) 88.1%, transparent 97.6%);
+    mask-image: linear-gradient(180deg, #000 76.7%, rgba(0, 0, 0, 0.5) 88.1%, transparent 97.6%);
+  }
+
+  /* En portrait, le logo tombe sur la crête : la colline devant lui le
+     couvrirait presque entier. Elle repasse donc derrière (au rang du fond,
+     sous le voile, qui lui fait son ombre), et seul le héros passe devant.
+     Pour qu'il reste planté dans la crête, on le découpe à la silhouette de
+     la colline : son masque, c'est le fondu, moins la colline
+     (`subtract`). Là où la colline le cachait, on voit ce qu'il y a dessous
+     — la colline, ou le logo. */
+  .l-hill { z-index: -5; }
+  .l-hill::after { content: none; }
+
+  .l-hero {
+    -webkit-mask-image: linear-gradient(180deg, #000 76.7%, rgba(0, 0, 0, 0.5) 88.1%, transparent 97.6%), url('../img/parallax_faucheuse/7_colline.webp');
+    mask-image: linear-gradient(180deg, #000 76.7%, rgba(0, 0, 0, 0.5) 88.1%, transparent 97.6%), url('../img/parallax_faucheuse/7_colline.webp');
+    -webkit-mask-size: 100% 100%, cover;
+    mask-size: 100% 100%, cover;
+    -webkit-mask-position: 0 0, center var(--op);
+    mask-position: 0 0, center var(--op);
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-composite: source-out;
+    mask-composite: subtract;
   }
 
   /* Le fond de page prend le relais sous le bandeau : la colline s'éteint
@@ -781,11 +889,14 @@ a { text-decoration: none; }
   }
 
   /* L'ombre ne sert plus qu'en haut, sur l'illustration : en dessous, le texte
-     est déjà sur le fond de page. */
+     est déjà sur le fond de page. Ses repères sont en `svh`, pas en % : le
+     voile couvre l'écran, mais le héros et la colline portent la même ombre
+     sur leur propre boîte, celle du bandeau. En hauteur d'écran, les deux
+     tombent au même endroit. */
   :root {
     --veil:
-      radial-gradient(24rem 15rem at 50% 48%, rgba(10, 5, 16, 0.6), rgba(10, 5, 16, 0.26) 62%, transparent 86%),
-      linear-gradient(180deg, rgba(10, 5, 16, 0.55) 0%, rgba(10, 5, 16, 0.1) 20%, rgba(10, 5, 16, 0.1) 42%, rgba(10, 5, 16, 0.26) 62%, transparent 88%);
+      radial-gradient(24rem 15rem at 50% 48svh, rgba(10, 5, 16, 0.6), rgba(10, 5, 16, 0.26) 62%, transparent 86%),
+      linear-gradient(180deg, rgba(10, 5, 16, 0.55) 0, rgba(10, 5, 16, 0.1) 20svh, rgba(10, 5, 16, 0.1) 42svh, rgba(10, 5, 16, 0.26) 62svh, transparent 88svh);
   }
 }
 
@@ -818,14 +929,91 @@ a { text-decoration: none; }
   :root { --op: 15%; }
 }
 
+/* --- Écran couché (ordinateur, tablette à l'horizontale) : le dessin au
+   milieu. Le héros se tient à mi-hauteur de l'écran, pile là où tombait le
+   bloc du formulaire : tout était dessus. On sépare donc la page en deux —
+   le logo et le titre en haut, sur la capuche de la Faucheuse ; le
+   formulaire, Steam et les réseaux tassés en bas, sous la crête — et le
+   cadran et le héros restent à découvert entre les deux. C'est la marge
+   automatique au-dessus de la phrase d'invitation qui fait la séparation. --- */
+@media (min-width: 761px) and (min-aspect-ratio: 9 / 10) {
+  .center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.45rem;
+    padding-bottom: clamp(0.25rem, 1.5vh, 1rem);
+  }
+
+  .logo {
+    width: min(600px, 42vw, 100%);
+    margin: clamp(0rem, 7vh - 2.5rem, 5rem) 0 0;
+  }
+
+  .title { font-size: clamp(0.95rem, 1.5vw, 1.25rem); }
+
+  .signup__note { margin-top: auto; font-size: 0.8rem; }
+  .signup-box, .signup { width: min(27rem, 100%); }
+  /* Le formulaire est plus étroit que la phrase : la bulle n'a plus de place
+     à côté d'elle, on lui en fait une dessus. */
+  .signup-box { margin-top: 1.4rem; }
+  .signup-count { bottom: calc(100% + 6px); }
+  .signup input { padding: 0.68rem 1rem; font-size: 1rem; }
+  .btn { padding: 0.68rem 1.2rem; font-size: 1rem; }
+  .signup__msg { min-height: 0; }
+  .signup__privacy { margin-top: -0.25rem; font-size: 0.7rem; }
+
+  .steam { margin-top: 0.1rem; padding: 0.5rem 1.3rem; gap: 0.65rem; }
+  .steam svg { width: 1.45rem; height: 1.45rem; }
+  .steam strong { font-size: 0.98rem; }
+  .steam em { font-size: 0.62rem; }
+
+  .bottom { gap: 0.35rem; }
+  .bottom p { font-size: 0.66rem; }
+  .socials { gap: 0.45rem; }
+  .socials a { padding: 0.42rem 0.9rem; font-size: 0.8rem; }
+  .socials svg { width: 1.05rem; height: 1.05rem; }
+}
+
+/* --- Écran couché et peu haut : même tassé, le bas de page recouvre encore
+   le héros. Les réseaux montent dans le coin haut gauche, vide, en face des
+   langues : le bas de l'écran ne garde que l'inscription et Steam. --- */
+@media (min-width: 761px) and (min-aspect-ratio: 9 / 10) and (max-height: 940px) {
+  /* Tout est placé à la main : un élément placé passe avant les autres, et
+     l'en-tête et le bloc central glisseraient d'une rangée. Les langues
+     restent calées en haut, sans s'étirer sur la hauteur des réseaux. */
+  .top { grid-row: 1; grid-column: 1; align-items: flex-start; }
+  .center { grid-row: 2; }
+
+  .bottom {
+    grid-row: 1;
+    grid-column: 1;
+    justify-self: start;
+    align-self: start;
+    justify-items: start;
+    gap: 0.3rem;
+  }
+
+  .bottom p { font-size: 0.6rem; }
+}
+
+/* --- Tablette en portrait : le bandeau est plus large que sur un téléphone,
+   et le logo à 820 px le recouvrait d'un bord à l'autre. --- */
+@media (min-width: 761px) and (max-aspect-ratio: 9 / 10) {
+  .logo { width: min(520px, 68vw); margin-bottom: clamp(1rem, 4vh, 3rem); }
+  .title { font-size: 1.25rem; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   /* Les `!important` passent aussi devant les variantes `.is-cast`, qui
      rejouent ces mêmes animations. */
-  .l-sky img, .l-glow img, .l-reaper img, .l-hero img, .l-hero::after,
+  .l-sky img, .l-glow img, .l-reaper img, .l-hero > img, .l-hero::after,
+  .glow-on img, .l-hero .glow-on,
   .signup-box.is-done .signup-done,
   .signup-box.is-done .signup-done__badge,
   .signup-box.is-done .signup-done__badge svg,
-  .signup-box.is-shake { animation: none !important; }
+  .signup-box.is-shake,
+  .signup-count { animation: none !important; }
   .signup-box.is-done .signup-done { opacity: 1; scale: 1; }
   *, *::before, *::after { transition-duration: 0.001ms !important; }
 }

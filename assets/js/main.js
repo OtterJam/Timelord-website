@@ -19,9 +19,39 @@
     var el = document.getElementById('signup-count');
     if (!el || !signupCount) return;
     var n = signupCount.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US');
-    el.textContent = t(signupCount === 1 ? 'hero.countOne' : 'hero.count').replace('{n}', n);
+    // Le nombre en gras, le reste de la phrase autour, sans passer par innerHTML.
+    var bits = t(signupCount === 1 ? 'hero.countOne' : 'hero.count').split('{n}');
+    var strong = document.createElement('strong');
+    strong.textContent = n;
+    el.replaceChildren(bits[0], strong, bits[1] || '');
     el.hidden = false;
+    placeBubble();
   }
+
+  // La bulle se centre sur le bouton, dont la largeur change avec la langue
+  // (« S'inscrire », « Join ») et l'écran : le CSS ne peut pas le savoir, la
+  // bulle n'étant pas dans le bouton. Si elle dépasse à droite de l'écran,
+  // elle se décale vers la gauche et sa queue, elle, reste pointée sur le
+  // milieu du bouton.
+  function placeBubble() {
+    var el = document.getElementById('signup-count');
+    var btn = document.getElementById('signup-submit');
+    var box = document.getElementById('signup-box');
+    if (!el || el.hidden || !btn || !box) return;
+    var b = btn.getBoundingClientRect();
+    var o = box.getBoundingClientRect();
+    var w = el.offsetWidth;
+    var center = b.left + b.width / 2 - o.left;
+    var left = center - w / 2;
+    var room = document.documentElement.clientWidth - 8 - o.left; // 8 px du bord
+    if (left + w > room) left = room - w;
+    el.style.left = Math.round(left) + 'px';
+    el.style.setProperty('--tail', Math.round(center - left) + 'px');
+  }
+
+  window.addEventListener('resize', placeBubble);
+  // La police arrive après le premier rendu, et change la largeur du bouton.
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeBubble);
 
   /* ---------- Langue ---------- */
 
@@ -350,7 +380,14 @@
       commit()
         .then(function (r) {
           if (r.ok) {
-            if (signupCount) { signupCount++; renderCount(); }
+            if (signupCount) {
+              signupCount++;
+              renderCount();
+              var bubble = document.getElementById('signup-count');
+              bubble.classList.remove('is-bump');
+              void bubble.offsetWidth; // relance le saut si on recommence
+              bubble.classList.add('is-bump');
+            }
             return r;
           }
           return createOnly();

@@ -31,25 +31,35 @@ pose par-dessus tout le décor, et c'est elle qui donne au paysage son contre-
 jour chaud et ses éclairs. Sa profondeur est courte (`9`) — c'est une brume,
 elle ne doit pas glisser comme un relief.
 
-La pile va, du fond vers l'avant : décor (`-5`), voile (`-4`), logo (`-3`),
-puis le reste de la page. Sur téléphone, les huit plans sont donc sous le même
-voile et s'éteignent ensemble.
+Le décor est en deux blocs : le **fond** (`.scene-back` : ciel, nuages,
+montagnes, collines, Faucheuse, lumière) et, devant, **le héros et la
+colline**. La pile va, du fond vers l'avant : fond (`-5`), voile (`-4`), logo
+(`-3`), héros et colline (`-2`), puis le reste de la page. Là où le lettrage
+croise le héros, le héros passe devant.
 
-Sur un **écran d'ordinateur**, le lettrage vient se poser en plein sur le
-héros : les trois derniers plans (héros, colline, lumière) remontent alors à
-`-2`, devant le logo. Le décor renonce à sa couche (`position: absolute` et `z-index: auto` : un élément `fixed` en forme toujours une, et passait tout entier devant le logo) et chaque
-plan prend son rang parmi ceux de la page — plutôt que de couper le HTML en
-deux boîtes, ce qui marcherait ici mais ferait prendre deux fois à chacune le
-masque du bandeau portrait : le héros, à demi effacé, laisserait voir le ciel
-au travers.
+Le décor lui-même ne forme pas de couche (`position: absolute`, `z-index:
+auto`), pour que chaque bloc prenne son rang parmi ceux de la page. Surtout
+pas `fixed` : un élément fixe forme toujours sa propre couche, et le décor
+entier passait alors devant le logo.
 
-Comme le voile doit rester derrière le logo — sinon il l'éteint —, ces trois
-plans-là portent leur propre part d'ombre, le même dégradé découpé dans leur
-silhouette par un masque (`mask-image`, la même image que le calque, posée de
-la même façon). Étaler une ombre sur une pile ou sur chacun de ses plans
-revient au même partout où le plan est opaque ; seule la lumière, translucide,
-ressort d'un cheveu plus claire. Le cadrage (`--op`) et le dégradé (`--veil`)
-sont des variables : l'image et son ombre ne peuvent pas se désaccorder.
+**La lumière reste derrière le logo**, pour que ses éclairs ne barrent pas le
+lettrage. Mais elle coiffe tout le décor : le héros et la colline en portent
+chacun une copie (`.glow-on`) découpée à leur silhouette, qui suit la
+parallaxe de la lumière (`9`) et non la leur (`30`). Sans elle, ils perdraient
+leur contre-jour.
+
+Comme le voile doit rester derrière le logo — sinon il l'éteint —, le héros et
+la colline portent aussi leur propre part d'ombre, le même dégradé découpé
+dans leur silhouette par un masque (`mask-image`, la même image que le calque,
+posée de la même façon). Étaler une ombre sur une pile ou sur chacun de ses
+plans revient au même partout où le plan est opaque. Le cadrage (`--op`) et le
+dégradé (`--veil`) sont des variables : l'image et son ombre ne peuvent pas se
+désaccorder.
+
+**En portrait**, le logo tombe sur la crête : la colline devant lui le
+couvrirait presque entier. Elle repasse donc au rang du fond, et seul le héros
+passe devant le logo — découpé à la silhouette de la colline (`mask-composite:
+subtract`), pour qu'il reste planté dans la crête.
 
 Chaque plan porte sa profondeur dans `--d` (dans le HTML) ; `main.js` ne pose
 que la position du curseur (`--px`, `--py`) et le CSS fait le décalage. La
@@ -100,8 +110,17 @@ relais : en portrait, il s'éteint dans le vert sombre de la colline
 pas. Le fondu **ne part que du pied du héros** (78 %) : l'illustration tient
 en entier dans la hauteur du bandeau — c'est la largeur qui est rognée —, donc
 le héros y occupe toujours la même tranche, 48 % à 76 %. Partir de 58 % le
-prenait à mi-corps : 65 % d'opacité aux pieds, l'épée mangée par le décor. Le voile, lui, ne sert plus que sur l'illustration : en dessous, le texte
-est déjà sur le fond de page.
+prenait à mi-corps : 65 % d'opacité aux pieds, l'épée mangée par le décor.
+
+Le fondu est posé sur le fond et sur chaque plan de devant, pas sur le décor
+entier : un masque en ferait une seule couche, et le héros ne pourrait plus
+passer devant le logo. Les plans débordant du bandeau (105 % de sa hauteur),
+leurs paliers sont recalés pour tomber au même endroit de l'écran.
+
+Le voile, lui, ne sert plus que sur l'illustration : en dessous, le texte
+est déjà sur le fond de page. Ses repères sont en `svh` et non en % : le héros
+porte la même ombre sur sa propre boîte, celle du bandeau, et en hauteur
+d'écran les deux tombent au même endroit.
 
 Sur un téléphone **court** (≤ 720 px de haut), le bloc central mange l'écran
 et le bandeau n'a plus la place de respirer : il y descend à 46 svh.
@@ -145,6 +164,15 @@ Les textes des deux langues sont dans
 langue suit `?lang=fr|en`, puis le choix mémorisé, puis celle du navigateur.
 
 ## Tenir dans un écran
+
+**Sur un écran couché** (ordinateur, tablette à l'horizontale), le héros se
+tient à mi-hauteur, là où tombait le formulaire. La page y est donc coupée en
+deux : le logo et le titre en haut, sur la capuche de la Faucheuse ; le
+formulaire et Steam tassés en bas, sous la crête (une marge `auto` au-dessus
+de la phrase d'invitation fait la séparation). Le cadran et le héros restent à
+découvert entre les deux. Jusqu'à 940 px de haut, même tassé, le bas
+recouvrirait encore le héros : les réseaux montent dans le coin haut gauche,
+en face des langues.
 
 Rien ne défile, ni sur ordinateur ni sur téléphone : `body` est en
 `overflow: hidden` et `.screen` fait `100svh` — la hauteur *barres d'outils
